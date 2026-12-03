@@ -3,7 +3,7 @@
 An automated customer support system for an online store built with n8n, Google Gemini, and n8n Data Tables, paired with a lightweight web chat interface hosted on GitHub Pages.
 
 ## Live Demo
-Try the live chat interface here: `https://YOUR_USERNAME.github.io/YOUR_REPO_NAME/` *(replace with your GitHub Pages link)*
+Try the live chat interface here: https://raneem108.github.io/ai-shop-support-agent/
 
 ## How It Works
 
