@@ -1,0 +1,237 @@
+{
+  "name": "Refund Checker Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "order_id"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Loop over input items and add a new field called 'my_new_field' to the JSON of each one\nfor item in _items:\n  raw_id = str(item[\"json\"].get(\"order_id\", \"\")).replace(\"#\", \"\").strip()\n  item[\"json\"][\"order_id\"] = raw_id\n\nreturn _items\n"
+      },
+      "id": "d1759c4f-a4a2-4ddb-961d-7eac8b8e6e04",
+      "name": "Code in Python",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TUJnpblk51TB9kQZ",
+          "mode": "list",
+          "cachedResultName": "orders",
+          "cachedResultUrl": "/projects/KEZ3j1cLQROwpsay/datatables/TUJnpblk51TB9kQZ"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_id",
+              "keyValue": "={{ $json.order_id }}"
+            }
+          ]
+        }
+      },
+      "id": "d67e5a9e-f788-4610-b046-95493d44eee5",
+      "name": "Get row(s)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        336
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const data = item.json;\n  const orderDateStr = data.order_date;\n  const status = String(data.status ?? '').toLowerCase();\n\n  if (!orderDateStr) {\n    data.eligible = false;\n    data.reason = 'Order ID not found in shop records.';\n  } else if (status === 'refunded') {\n    data.eligible = false;\n    data.reason = 'This order has already been refunded.';\n  } else {\n    const orderDate = new Date(orderDateStr);\n    const daysPassed = Math.floor((Date.now() - orderDate.getTime()) / 86400000);\n    if (daysPassed <= 30) {\n      data.eligible = true;\n      data.reason = 'Eligible for refund (placed ' + daysPassed + ' days ago, within our 30-day shop policy).';\n    } else {\n      data.eligible = false;\n      data.reason = 'Not eligible: order was placed ' + daysPassed + ' days ago, which is past our 30-day refund window.';\n    }\n  }\n  return item;\n});"
+      },
+      "id": "6a4d74c3-f9a6-4348-858d-71c5046b0056",
+      "name": "Code in Python1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "04ed4cea-abbe-4112-a4af-abae01f34c8e",
+              "leftValue": "={{ $json.eligible }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        336
+      ],
+      "id": "99bf56fc-b095-45be-aa82-78770df06684",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f71701de-3007-45df-a390-6367d96c8a5e",
+              "name": "response",
+              "value": "=APPROVED: {{ $json.reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1424,
+        240
+      ],
+      "id": "4a2ffa88-90b1-41c0-a71e-24b32731668c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "570a5c8d-2456-438d-9041-e2a49184464d",
+              "name": "response",
+              "value": "=1.  \t•  \t\t• DENIED: {{ $json.reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1424,
+        432
+      ],
+      "id": "ff816b86-5981-4ddc-bfcf-5391ddcc5a89",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in Python1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "efddf012-8915-4054-b802-238602df6f95",
+  "meta": {
+    "instanceId": "25cd9122220dc62fad2126b5cd7e31dde34a55be59ab604eba824bd5ad1937cc"
+  },
+  "nodeGroups": [],
+  "id": "TG1nWcw6N3B2fbmz",
+  "tags": []
+}

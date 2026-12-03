@@ -1,0 +1,213 @@
+{
+  "name": "Order Lookup Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "order_id"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        256,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Loop over input items and add a new field called 'my_new_field' to the JSON of each one\nfor item in _items:\n  raw_id = str(item[\"json\"].get(\"order_id\", \"\")).replace(\"#\", \"\").strip()\n  item[\"json\"][\"order_id\"] = raw_id\n\nreturn _items\n\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        336
+      ],
+      "id": "1bcdc2e4-7a71-427b-94e9-0eaed15b6787",
+      "name": "Code in Python"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "da50b624-65da-45dd-b81e-864296c42937",
+              "leftValue": "={{ $json.customer_name}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        976,
+        336
+      ],
+      "id": "ad7f0a13-35b2-4ba2-9883-6177f6464413",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50173a4f-4a49-4b91-a5e8-bf3b2855d772",
+              "name": "response",
+              "value": "=Order #{{ $json.order_id }} for {{ $json.customer_name }} is currently {{ $json.status }} (Date: {{ $json.order_date }}, Total: ${{ $json.total }})",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        240
+      ],
+      "id": "3bc303ac-2d2e-415c-ac92-bba62cdb57c5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3125582c-3d0d-45f7-b9e6-dc1770c9e772",
+              "name": "response",
+              "value": "Order not found. Please verify the order ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        432
+      ],
+      "id": "a37718a1-7c01-4214-92bb-a972e7f8ff80",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TUJnpblk51TB9kQZ",
+          "mode": "list",
+          "cachedResultName": "orders",
+          "cachedResultUrl": "/projects/KEZ3j1cLQROwpsay/datatables/TUJnpblk51TB9kQZ"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_id",
+              "keyValue": "={{ $json.order_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        336
+      ],
+      "id": "a43ab264-10b0-44dd-a23c-63c9dde953e8",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "32710c66-884f-4549-a905-239ad8e71c24",
+  "meta": {
+    "instanceId": "25cd9122220dc62fad2126b5cd7e31dde34a55be59ab604eba824bd5ad1937cc"
+  },
+  "nodeGroups": [],
+  "id": "GqpU81atY7OB9dQK",
+  "tags": []
+}

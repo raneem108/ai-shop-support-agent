@@ -1,0 +1,556 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "46c28f0a-6be3-46da-b087-1a752ef315e5",
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "b14bcbc5-b9b8-4107-a5db-c2b3cf3c2973",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "2014bd88-5f4b-4c3f-895f-8ef7136e3aba",
+              "name": "order_id",
+              "value": "={{ $json.body.order_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d6912d5-5775-4113-ac76-5e3a58ad70c9",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "03a76725-0769-4279-a649-d0f9109e03ab",
+              "leftValue": "={{ $json.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8ce4d164-740a-4966-9a70-c758028d94b2",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        384,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer Name: {{ $json.customer_name }}\nProvided Order ID: {{ $json.order_id }}\nCustomer Message: {{ $json.message }}",
+        "options": {
+          "systemMessage": "You are a customer support agent for an online shop. Follow these rules strictly:\n1. REFUND REQUESTS: If the customer asks for a refund, you MUST call BOTH 'order_lookup' AND 'refund_checker' before answering. Do not answer until you run 'refund_checker'.\n2. BROKEN / DAMAGED / ISSUE REPORTS: If the customer reports a problem, damaged item, or asks to open a ticket, you MUST call 'create_ticket' with their customer_name and issue, then share the generated ticket ID.\n3. ANGRY / URGENT / MANAGER REQUESTS: If the customer is angry, demands a manager, or mentions double charges/urgent issues, you MUST call 'human_escalation' immediately with their customer_name and issue.\n4. ORDER STATUS ONLY: Only stop after 'order_lookup' if the customer merely asks where their order is.\n\n"
+        }
+      },
+      "id": "0a6dd49d-b123-445d-ab99-6d8f010a169d",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        608,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "id": "13228d98-27f7-4ace-a609-d87f1ba492cc",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        272
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.message || \"Please provide a valid message\" }}\n",
+        "options": {}
+      },
+      "id": "aaa80fc1-b5c7-4bc9-a90a-b7d564b8b882",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Look up shop order details using an order_id",
+        "workflowId": {
+          "__rl": true,
+          "value": "GqpU81atY7OB9dQK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GqpU81atY7OB9dQK",
+          "cachedResultName": "Order Lookup Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_id', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        288
+      ],
+      "id": "4cf46dc9-9606-47a4-9052-d2f52e165d18",
+      "name": "order_lookup"
+    },
+    {
+      "parameters": {
+        "description": "Check if an order_id is eligible for a refund under shop policy",
+        "workflowId": {
+          "__rl": true,
+          "value": "TG1nWcw6N3B2fbmz",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TG1nWcw6N3B2fbmz",
+          "cachedResultName": "Refund Checker Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_id', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        400
+      ],
+      "id": "104cf588-367b-47ac-b24a-27df9fbf933e",
+      "name": "refund_checker"
+    },
+    {
+      "parameters": {
+        "description": "Create a support ticket when a customer has a broken item, issue, or asks for a ticket",
+        "workflowId": {
+          "__rl": true,
+          "value": "omUXTVkdnnasKstW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/omUXTVkdnnasKstW",
+          "cachedResultName": "Create Support Ticket"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', ``, 'string') }}",
+            "issue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('issue', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "issue",
+              "displayName": "issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        496
+      ],
+      "id": "6e437459-eaa4-4789-9b2b-2c9cf9157549",
+      "name": "create_ticket"
+    },
+    {
+      "parameters": {
+        "description": "Escalate urgent issues, double charges, or angry customers demanding a manager",
+        "workflowId": {
+          "__rl": true,
+          "value": "ZMbakSNfEVM0ah3j",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ZMbakSNfEVM0ah3j",
+          "cachedResultName": "Human Escalation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', ``, 'string') }}",
+            "issue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('issue', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "issue",
+              "displayName": "issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        544
+      ],
+      "id": "9634a448-db6c-4afe-971c-7f5ffd626be5",
+      "name": "human_escalation"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('AI Agent').item.json.output }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        80
+      ],
+      "id": "86bec952-7190-4c53-bff8-dd838cdcf72a",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "da56d88b-28e5-491c-a14e-e6756fdcc501",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -64,
+        160
+      ],
+      "id": "80e93822-cde0-4f88-bcdc-e65b7102b20d",
+      "name": "Webhook",
+      "webhookId": "da56d88b-28e5-491c-a14e-e6756fdcc501"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "YKS737TKG8eCRewD",
+          "mode": "list",
+          "cachedResultName": "Chat_History",
+          "cachedResultUrl": "/projects/KEZ3j1cLQROwpsay/datatables/YKS737TKG8eCRewD"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "= {{ $('Edit Fields').item.json.customer_name }}",
+            "order_id": "={{ $('Edit Fields').item.json.order_id }}",
+            "ai_reply": "=2.  {{ $('AI Agent').item.json.output }}",
+            "customer_message": "={{ $('Edit Fields').item.json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ai_reply",
+              "displayName": "ai_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1184,
+        80
+      ],
+      "id": "1abdfb89-903d-4f81-8e37-b4aff8b0b9ea",
+      "name": "Insert row"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "order_lookup": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "refund_checker": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_ticket": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "human_escalation": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d9e19110-90e3-4bcd-b248-36860ff60684",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "25cd9122220dc62fad2126b5cd7e31dde34a55be59ab604eba824bd5ad1937cc"
+  },
+  "nodeGroups": [],
+  "id": "mKzHmyLFX7PLyTqB",
+  "tags": []
+}
